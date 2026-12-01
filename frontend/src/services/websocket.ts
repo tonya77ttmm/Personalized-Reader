@@ -1,31 +1,48 @@
-// services/websocket.ts
-
-export class WebSocketService {
+export class WebSocketService<TMessage> {
   private socket: WebSocket | null = null;
 
-  connect(onMessage: (data: any) => void) {
-    this.socket = new WebSocket(`ws://localhost:8000/api/documents/ws`);
+  constructor(private readonly url: string) {}
 
-    this.socket.onopen = () => {
-      console.log("Connected");
-    };
-
-    this.socket.onmessage = (event) => {
-      const data = JSON.parse(event.data);
+  connect(
+    onMessage: (data: TMessage) => void,
+    onStatus?: (status: "connecting" | "connected" | "disconnected" | "error") => void,
+  ) {
+    this.disconnect();
+    onStatus?.("connecting");
+    const socket = new WebSocket(this.url);
+    this.socket = socket;
+    socket.onopen = () => onStatus?.("connected");
+    socket.onmessage = (event) => {
+      let data: TMessage;
+      try {
+        data = JSON.parse(event.data) as TMessage;
+      } catch {
+        onStatus?.("error");
+        return;
+      }
       onMessage(data);
     };
-
-    this.socket.onclose = () => {
-      console.log("Disconnected");
-      this.socket = null;
+    socket.onerror = () => onStatus?.("error");
+    socket.onclose = () => {
+      if (this.socket === socket) this.socket = null;
+      onStatus?.("disconnected");
     };
   }
 
   send(data: Blob | ArrayBuffer | string) {
-    this.socket?.send(data);
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    this.socket.send(data);
+    return true;
   }
 
   disconnect() {
-    this.socket?.close();
+    const socket = this.socket;
+    this.socket = null;
+    if (!socket) return;
+    socket.onopen = null;
+    socket.onmessage = null;
+    socket.onerror = null;
+    socket.onclose = null;
+    socket.close();
   }
 }

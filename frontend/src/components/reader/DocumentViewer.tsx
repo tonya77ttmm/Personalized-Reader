@@ -1,12 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
-import { PageCacheManager } from "../../services/PageCacheManager";
-import {
-  PageData,
-  DocumentMetadata,
-  PageFetcher,
-} from "../../services/PageFetcher";
-
-import { type GazePoint } from "../../hooks/useWebGazer";
+import React, { useState, useEffect, useRef } from "react";
 import { ConfusionPanel } from "../ConfusionPanel";
 interface DocumentViewerProps {
   documentId: string;
@@ -25,24 +17,6 @@ interface Document {
     language: string;
   };
   uploaded_at: string;
-}
-
-function GazeParagraph({ text }: { text: string }) {
-  const tokens = text.split(/(\s+)/);
-
-  return (
-    <>
-      {tokens.map((token, index) =>
-        /^\s+$/.test(token) ? (
-          token
-        ) : (
-          <span key={index} data-gaze-word={token}>
-            {token}
-          </span>
-        ),
-      )}
-    </>
-  );
 }
 
 const DocumentViewer: React.FC<DocumentViewerProps> = ({
@@ -76,7 +50,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
         setError(null);
 
         const response = await fetch(
-          `http://localhost:8000/api/documents/${documentId}`,
+          `/api/documents/${documentId}`,
         );
 
         if (!response.ok) {
@@ -219,7 +193,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
     setExplanationError("");
 
     try {
-      const response = await fetch("http://localhost:8000/api/explanations/", {
+      const response = await fetch("/api/explanations/", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -329,7 +303,8 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
       {/* Left Side - Document Content (2/3) */}
       <div className="w-3/4">
         <article className="mx-auto flex flex-col px-6 pb-12">
-          {<ConfusionPanel />}
+          {/* Temporary session matches the backend confusion endpoint. */}
+          <ConfusionPanel sessionId="123456" />
           {/* Document Header */}
           <header className=" flex items-center justify-between">
             <h1 className="text-4xl font-serif font-bold text-gray-900 mb-3">
@@ -362,7 +337,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
               ))}
             </div>
 
-            {/* Inline Explanation for ≤3 words */}
+            {/* Inline Explanation for Ã¢â€°Â¤3 words */}
             {selectedText && wordCount <= 3 && selectionPosition && (
               <div
                 className="absolute z-10 bg-white  "

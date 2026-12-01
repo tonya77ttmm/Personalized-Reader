@@ -11,12 +11,14 @@ from pathlib import Path
 from ..schemas.events import EventsCreate
 from fastapi import APIRouter, File,  UploadFile, HTTPException, WebSocket, status
 from fastapi.responses import JSONResponse
-from starlette.concurrency import run_in_threadpool
+from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
 
 from ..models.document import DocumentResponse, DocumentMetadataResponse, PageDataResponse, ErrorResponse
 from ..services.document_service import DocumentService
 from ..services.confusion_service.confusion_service import ConfusionService
-from ..services.logging.event_logging import save_confusion_to_db
+from ..services.logging.event_logging import save_confusion_to_db, save_eyegaze_to_db
+from ..services.gaze_service.connect_gazecontrol import gaze_points
+
 # Optional import for python-magic (requires system libmagic)
 try:
     import magic
@@ -118,6 +120,18 @@ async def confusion_prediction_ws(websocket:WebSocket):
     except Exception as e:
         print(f"WebSocket error: {e}")
 
+@router.websocket("/ws/eyegaze")
+async def eyegaze_ws(websocket: WebSocket,session_id:str):
+    await websocket.accept()
+    print("Eyegaze WebSocket connected!", flush=True)
+    points=gaze_points()
+    try:
+        async for gaze_point in iterate_in_threadpool(points):
+            event_id=await run_in_threadpool(save_eyegaze_to_db, session_id, gaze_point)
+            print("Eyegaze point:", gaze_point, flush=True)
+            await websocket.send_json({"x":gaze_point["x"],"y":gaze_point["y"]})
+    except Exception as e:
+        print(f"Eyegaze WebSocket error: {e}")
 
 @router.post("/", response_model=DocumentResponse)
 async def upload_document(file: UploadFile = File(...)):
