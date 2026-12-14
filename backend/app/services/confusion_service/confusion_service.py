@@ -22,7 +22,6 @@ from .OpenFaceExtractor import OpenFaceExtractor
 from .MediaPipeExtractor import MediaPipeExtractor
 
 openface_extractor = OpenFaceExtractor()
-extractor = MediaPipeExtractor()
 
 PROJECT_ROOT=Path(__file__).resolve().parents[3]
 
@@ -105,6 +104,10 @@ class ConfusionService:
                 std=[0.229,0.224,0.225]
             )
         ])
+        self.extractor = MediaPipeExtractor()
+
+    def close(self):
+        self.extractor.close()
 
     def predict(self, frame_bytes):
         
@@ -142,7 +145,7 @@ class ConfusionService:
         #extract face using mediapipe
         #face is already the cropped face image.
         print("extractor starts",flush=True)
-        face,face_box=extractor.preprocess(frame)
+        face,face_box=self.extractor.preprocess(frame)
         
         
         # face_dir = (

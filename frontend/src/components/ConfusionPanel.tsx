@@ -4,24 +4,98 @@ import { useCamera } from "../hooks/useCamera";
 import { useEyeGaze, type GazePoint } from "../hooks/useEyeGaze";
 
 
-function GazeOverlay({ point, enabled }: { point: GazePoint | null; enabled: boolean }) {
+function GazeOverlay({
+  point,
+  enabled,
+}: {
+  point: GazePoint | null;
+  enabled: boolean;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  useEffect(() => {
-    const context = canvasRef.current?.getContext("2d");
-    if (!context || !point) return;
+  const offsetRef = useRef<{ x: number; y: number } | null>(null);
 
-    const draw = ({ x, y }: GazePoint) => {
-      context.beginPath();
-      context.arc(x, y, 3, 0, Math.PI * 2);
-      context.fillStyle = "#ec4899";
-      context.fill();
+  // Measure the viewport offset
+  useEffect(() => {
+    const updateOffset = (event: MouseEvent) => {
+      offsetRef.current = {
+        x: event.screenX - event.clientX,
+        y: event.screenY - event.clientY,
+      };
     };
 
-    draw(point);
-  }, [point]);
+    window.addEventListener("mousemove", updateOffset);
 
-  return <canvas ref={canvasRef} width={2560} height={1440} aria-hidden="true" style={{ position: "fixed", top: 0, left: 0, width: "2560px", height: "1440px", visibility: enabled ? "visible" : "hidden", pointerEvents: "none", zIndex: 3000 }} />;
+    return () => {
+      window.removeEventListener("mousemove", updateOffset);
+    };
+  }, []);
+
+  // Synchronize canvas size with viewport size
+  useEffect(() => {
+    const resizeCanvas = () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+
+    resizeCanvas();
+
+    window.addEventListener("resize", resizeCanvas);
+
+    return () => {
+      window.removeEventListener("resize", resizeCanvas);
+    };
+  }, []);
+
+  // Draw gaze points
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d");
+    const offset = offsetRef.current;
+
+    if (!canvas || !context || !point || !offset || !enabled) {
+      return;
+    }
+
+    // Convert screen coordinates to viewport coordinates
+    const x = point.x - offset.x;
+    const y = point.y - offset.y;
+
+    // Skip points outside the viewport
+    if (
+      x < 0 ||
+      x >= canvas.width ||
+      y < 0 ||
+      y >= canvas.height
+    ) {
+      return;
+    }
+
+    context.beginPath();
+    context.arc(x, y, 3, 0, Math.PI * 2);
+    context.fillStyle = "#ec4899";
+    context.fill();
+  }, [point, enabled]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      style={{
+        position: "fixed",
+        top: 0,
+        left: 0,
+        width: "100vw",
+        height: "100vh",
+        visibility: enabled ? "visible" : "hidden",
+        pointerEvents: "none",
+        zIndex: 3000,
+      }}
+    />
+  );
 }
 
 type ConfusionPanelProps = {

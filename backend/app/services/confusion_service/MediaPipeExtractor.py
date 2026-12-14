@@ -48,6 +48,9 @@ class MediaPipeExtractor(FaceExtractor):
 
         )
 
+    def close(self):
+        self.detector.close()
+
     def preprocess(self, image: np.ndarray) -> np.ndarray:
         # Guard against empty/None frames
         if image is None or image.size == 0:

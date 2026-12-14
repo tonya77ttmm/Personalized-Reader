@@ -5,7 +5,7 @@ SQLAlchemy database models for documents and pages.
 # from enum import Enum
 import enum
 
-from sqlalchemy import Column, String, Integer, Text, DateTime, ForeignKey, Index, Enum
+from sqlalchemy import Column, String, Integer, Text, Float, DateTime, ForeignKey, Index, Enum
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
 
@@ -67,6 +67,9 @@ class EyeTrackingEvents(Base):
     event_id= Column(String, ForeignKey("events.id", ondelete="CASCADE"), primary_key=True, nullable=False)
     gaze_x=Column(Integer, nullable=False)
     gaze_y=Column(Integer, nullable=False)
+    fpog_id=Column(String, nullable=True)
+    fpog_x=Column(Float, nullable=True)
+    fpog_y=Column(Float, nullable=True)
 
 class Helps(Base):
     __tablename__="helps"
