@@ -4,6 +4,8 @@ SQLAlchemy database models for documents and pages.
 
 # from enum import Enum
 import enum
+import os
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import Column, String, Integer, Text, Float, DateTime, ForeignKey, Index, Enum
 from sqlalchemy.orm import relationship
@@ -45,11 +47,26 @@ class ReadingSessions(Base):
     started_at=Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
     ended_at=Column(DateTime, nullable=True)
 
+def _local_event_timestamp(context):
+    timestamp = context.get_current_parameters()["timestamp"]
+    if timestamp.tzinfo is None:
+        timestamp = timestamp.replace(tzinfo=timezone.utc)
+
+    zone_name = os.getenv("EVENT_TIME_ZONE")
+    if not zone_name and os.name != "nt":
+        # Use the same Pacific time rules as the Windows Gazepoint installation.
+        zone_name = "America/Los_Angeles"
+
+    local_zone = ZoneInfo(zone_name) if zone_name else None
+    return timestamp.astimezone(local_zone).isoformat(timespec="microseconds")
+
+
 class Events(Base):
     __tablename__="events"
     id= Column(String, primary_key=True, index=True)
     session_id= Column(String, ForeignKey("reading_sessions.id", ondelete="CASCADE"), nullable=False)
     timestamp=Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+    timestamp_local = Column(Text, default=_local_event_timestamp)
     event_type=Column(Enum(EventType, name="event_type_enum", values_callable=lambda x:[e.value for e in x]), nullable=False) 
 
 class ScrollingEvents(Base):

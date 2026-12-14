@@ -13,23 +13,23 @@ function GazeOverlay({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const offsetRef = useRef<{ x: number; y: number } | null>(null);
+  // const offsetRef = useRef<{ x: number; y: number } | null>(null);
 
-  // Measure the viewport offset
-  useEffect(() => {
-    const updateOffset = (event: MouseEvent) => {
-      offsetRef.current = {
-        x: event.screenX - event.clientX,
-        y: event.screenY - event.clientY,
-      };
-    };
+  // // Measure the viewport offset
+  // useEffect(() => {
+  //   const updateOffset = (event: MouseEvent) => {
+  //     offsetRef.current = {
+  //       x: event.screenX - event.clientX,
+  //       y: event.screenY - event.clientY,
+  //     };
+  //   };
 
-    window.addEventListener("mousemove", updateOffset);
+  //   window.addEventListener("mousemove", updateOffset);
 
-    return () => {
-      window.removeEventListener("mousemove", updateOffset);
-    };
-  }, []);
+  //   return () => {
+  //     window.removeEventListener("mousemove", updateOffset);
+  //   };
+  // }, []);
 
   // Synchronize canvas size with viewport size
   useEffect(() => {
@@ -54,15 +54,17 @@ function GazeOverlay({
   useEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
-    const offset = offsetRef.current;
+    // const offset = offsetRef.current;
 
-    if (!canvas || !context || !point || !offset || !enabled) {
+    if (!canvas || !context || !point || !enabled) {
       return;
     }
 
     // Convert screen coordinates to viewport coordinates
-    const x = point.x - offset.x;
-    const y = point.y - offset.y;
+    // const x = point.x - offset.x;
+    // const y = point.y - offset.y;
+    const x = point.x;
+    const y = point.y;
 
     // Skip points outside the viewport
     if (
@@ -82,6 +84,7 @@ function GazeOverlay({
 
   return (
     <canvas
+      id="gaze-overlay"
       ref={canvasRef}
       aria-hidden="true"
       style={{
