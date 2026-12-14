@@ -59,6 +59,7 @@ backend/venv
 backend/OpenFace
 backend/app/models/*.pth
 backend/opencv4_src
+backend/storage/
 
 
 # Testing
@@ -71,3 +72,7 @@ htmlcov/
 *.tmp
 *.temp
 *.pth
+
+#DB
+*.db
+*.txt

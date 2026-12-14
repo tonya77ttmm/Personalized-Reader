@@ -72,7 +72,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
       const formData = new FormData();
       formData.append("file", file);
 
-      const response = await fetch("http://localhost:8000/api/documents/", {
+      const response = await fetch("/api/documents/", {
         method: "POST",
         body: formData,
       });

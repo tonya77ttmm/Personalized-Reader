@@ -2,7 +2,7 @@
 Database configuration and session management.
 """
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from pathlib import Path
@@ -45,4 +45,12 @@ def init_db():
     """
     Initialize database tables.
     """
-    Base.metadata.create_all(bind=engine)
+    with engine.begin() as connection:
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+        Base.metadata.create_all(bind=connection)
+
+        schema = inspect(connection)
+        if schema.has_table("events"):
+            columns = schema.get_columns("events")
+            if all(column["name"] != "timestamp_local" for column in columns):
+                connection.exec_driver_sql("ALTER TABLE events ADD COLUMN timestamp_local TEXT")

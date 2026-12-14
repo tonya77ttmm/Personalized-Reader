@@ -11,12 +11,13 @@ from pathlib import Path
 from ..schemas.events import EventsCreate
 from fastapi import APIRouter, File,  UploadFile, HTTPException, WebSocket, status
 from fastapi.responses import JSONResponse
-from starlette.concurrency import run_in_threadpool
+from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
 
 from ..models.document import DocumentResponse, DocumentMetadataResponse, PageDataResponse, ErrorResponse
 from ..services.document_service import DocumentService
-from ..services.confusion_service.confusion_service import ConfusionService
-from ..services.logging.event_logging import save_confusion_to_db
+from ..repositories.logging.event_logging import save_confusion_to_db, save_eyegaze_to_db
+from ..services.gaze_service.connect_gazecontrol import gaze_points
+from ..queues.gaze_queue import gaze_log_queue
 # Optional import for python-magic (requires system libmagic)
 try:
     import magic
@@ -34,7 +35,6 @@ ALLOWED_MIME_TYPES = {"text/plain"}
 
 # Initialize document service
 document_service = DocumentService()
-confusion_service = ConfusionService()  # Placeholder for actual model
 
 def validate_file(file: UploadFile, content: bytes) -> None:
     """
@@ -103,6 +103,7 @@ def validate_file(file: UploadFile, content: bytes) -> None:
 
 @router.websocket("/ws")
 async def confusion_prediction_ws(websocket:WebSocket):
+    confusion_service = websocket.app.state.confusion_service
     await websocket.accept()
     print("Client connected!", flush=True)
     try:
@@ -118,6 +119,20 @@ async def confusion_prediction_ws(websocket:WebSocket):
     except Exception as e:
         print(f"WebSocket error: {e}")
 
+@router.websocket("/ws/eyegaze")
+async def eyegaze_ws(websocket: WebSocket,session_id:str):
+    await websocket.accept()
+    print("Eyegaze WebSocket connected!", flush=True)
+    points=gaze_points()
+    try:
+        async for gaze_point in iterate_in_threadpool(points):
+            await websocket.send_json({"x":gaze_point["x"],"y":gaze_point["y"]})
+            try:
+                gaze_log_queue.put_nowait((session_id, gaze_point.copy()))
+            except asyncio.QueueFull:
+                print("Gaze log queue is full. Dropping gaze point.")  
+    except Exception as e:
+        print(f"Eyegaze WebSocket error: {e}")
 
 @router.post("/", response_model=DocumentResponse)
 async def upload_document(file: UploadFile = File(...)):

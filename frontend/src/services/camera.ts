@@ -1,10 +1,7 @@
 export class CameraService {
   private captureTimer: number | null = null;
 
-  /**
-   * Publishes frames from WebGazer's camera canvas. WebGazer is deliberately
-   * the only code that calls getUserMedia, avoiding a competing camera stream.
-   */
+  /** Publishes camera canvas frames for confusion prediction. */
   start(source: HTMLCanvasElement, onFrame: (frame: Blob) => void) {
     this.stop();
 
@@ -19,7 +16,7 @@ export class CameraService {
       context.drawImage(source, 0, 0, captureCanvas.width, captureCanvas.height);
 
       captureCanvas.toBlob((blob) => {
-        if (blob) onFrame(blob);
+        if (blob && this.captureTimer !== null) onFrame(blob);
       }, "image/png");
     };
 

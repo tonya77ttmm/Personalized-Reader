@@ -10,19 +10,24 @@ type FaceBox = {
 };
 
 export function useReadingSession(sourceCanvas: HTMLCanvasElement | null) {
-  const [confusion, setConfusion] = useState(0);
+  const [confusion, setConfusion] = useState<number | null>(null);
+  const [status, setStatus] = useState<"connecting" | "connected" | "disconnected" | "error">("connecting");
   const [faceBox, setFaceBox] = useState<FaceBox | null>(null);
 
   useEffect(() => {
     if (!sourceCanvas) return;
 
-    const websocket = new WebSocketService();
+    setConfusion(null);
+    setFaceBox(null);
+    const websocket = new WebSocketService<{ confusion_prob: number; face_box?: FaceBox | null }>(
+      "/api/documents/ws",
+    );
     const framePublisher = new CameraService();
 
     websocket.connect((message) => {
       setConfusion(message.confusion_prob);
       setFaceBox(message.face_box ?? null);
-    });
+    }, setStatus);
 
     framePublisher.start(sourceCanvas, (frame) => websocket.send(frame));
 
@@ -35,5 +40,6 @@ export function useReadingSession(sourceCanvas: HTMLCanvasElement | null) {
   return {
     confusion,
     faceBox,
+    status,
   };
 }
